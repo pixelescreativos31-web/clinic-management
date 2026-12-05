@@ -104,6 +104,7 @@ export default async function BookingPage({ params }: Props) {
               currency: clinic.currency,
               requestsEnabled: clinic.requestsEnabled,
               timeFormat: clinic.timeFormat,
+              weekStart: clinic.weekStart,
             }}
             doctors={doctors}
           />

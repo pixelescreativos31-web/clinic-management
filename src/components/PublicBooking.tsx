@@ -4,7 +4,7 @@
 // with a 4px progress bar and three steps (Fecha y hora → Sus datos → Cita
 // confirmada). Optional "extra / emergency" request form when the clinic enables it.
 
-import { hhmmLabel, type TimeFormat } from '@/lib/regional'
+import { hhmmLabel, type TimeFormat, type WeekStart } from '@/lib/regional'
 import { useEffect, useState, useTransition } from 'react'
 import { Spinner } from './primitives'
 import { toWaDigits } from '@/lib/whatsapp'
@@ -21,7 +21,7 @@ export type BookingDoctor = {
   services: PublicService[]
   days: BookingDay[]
 }
-type Clinic = { name: string; phone: string | null; address: string | null; currency: string | null; requestsEnabled: boolean; timeFormat?: TimeFormat }
+type Clinic = { name: string; phone: string | null; address: string | null; currency: string | null; requestsEnabled: boolean; timeFormat?: TimeFormat; weekStart?: WeekStart }
 type Done = { code: string; start: string; durationMins: number; serviceName: string; patientName: string }
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -202,7 +202,9 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
     })
   }
 
-  // Month calendar: every month the booking window touches, Monday-first grid.
+  // Month calendar: every month the booking window touches; the week starts on
+  // the clinic's configured day (Configuración → Regional).
+  const mondayFirst = clinic.weekStart === 'monday'
   const months = [...new Set(doctor.days.map((d) => d.date.slice(0, 7)))]
   const monthIdx = Math.max(0, months.indexOf(viewMonth))
   const shownMonth = months[monthIdx] ?? ''
@@ -211,7 +213,8 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
   const cells: (string | null)[] = []
   if (shownMonth) {
     const [y, m] = shownMonth.split('-').map(Number)
-    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7 // Monday = 0
+    const dow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay() // Sunday = 0
+    const lead = mondayFirst ? (dow + 6) % 7 : dow
     const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
     for (let i = 0; i < lead; i++) cells.push(null)
     for (let n = 1; n <= count; n++) cells.push(`${shownMonth}-${String(n).padStart(2, '0')}`)
@@ -309,7 +312,7 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
               </div>
             </div>
             <div className="mt-1.5 grid grid-cols-7 gap-1 text-center">
-              {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((w) => (
+              {(mondayFirst ? ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'] : ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá']).map((w) => (
                 <span key={w} className="py-1 text-[11px] font-medium text-muted-foreground">
                   {w}
                 </span>
