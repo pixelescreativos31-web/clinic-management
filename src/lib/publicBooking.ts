@@ -18,8 +18,15 @@ import { practitionerWhere } from './practice'
 import { startOfDayInTz, wallTimeToUTC } from './reports'
 import type { Patient, Tenant, User } from '@/payload-types'
 
-/** How far ahead patients may book. */
-export const BOOKING_WINDOW_DAYS = 30
+/** How far ahead patients may book, unless the clinic sets its own window. */
+export const DEFAULT_BOOKING_WINDOW_DAYS = 90
+/** Choices offered in Configuración → Reservas en línea. */
+export const BOOKING_WINDOW_OPTIONS = [30, 60, 90, 180, 365] as const
+/** The clinic's booking window in days (7–365; default 90). */
+export function bookingWindowDays(v: unknown): number {
+  const n = typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : DEFAULT_BOOKING_WINDOW_DAYS
+  return Math.min(365, Math.max(7, n))
+}
 /** Minimum notice: no online booking for a slot starting sooner than this. */
 export const MIN_LEAD_MINUTES = 120
 
@@ -51,6 +58,8 @@ export type PublicClinic = {
   weekStart: WeekStart
   durationMins: number
   requestsEnabled: boolean
+  /** How many days ahead patients may book. */
+  windowDays: number
   doctors: PublicDoctor[]
 }
 
@@ -122,6 +131,7 @@ export async function getPublicClinic(payload: Payload, slug: string): Promise<P
     weekStart: regionalOf(tenant).weekStart,
     durationMins: tenant.settings?.appointmentDurationMins || DEFAULT_APPOINTMENT_DURATION,
     requestsEnabled: tenant.settings?.onlineRequestsEnabled === true,
+    windowDays: bookingWindowDays(tenant.settings?.bookingWindowDays),
     doctors,
   }
 }
@@ -129,7 +139,7 @@ export async function getPublicClinic(payload: Payload, slug: string): Promise<P
 /** Dates (YYYY-MM-DD, clinic tz) within the booking window on which the doctor works. */
 export function bookableDates(clinic: PublicClinic, doctor: PublicDoctor, now = new Date()): string[] {
   const out: string[] = []
-  for (let i = 0; i <= BOOKING_WINDOW_DAYS; i++) {
+  for (let i = 0; i <= clinic.windowDays; i++) {
     // Noon avoids any DST edge when reading the weekday.
     const day = new Date(startOfDayInTz(clinic.tz, i, now).getTime() + 12 * 3600_000)
     if (doctor.days.includes(weekdayInTz(day, clinic.tz))) out.push(dateInTz(day, clinic.tz))

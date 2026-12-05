@@ -1,4 +1,5 @@
 import { regionalOf } from '@/lib/regional'
+import { bookingWindowDays } from '@/lib/publicBooking'
 import { requireDashboardSession, requireRole } from '@/lib/auth'
 import { AppHeader, AppContent } from '@/components/AppHeader'
 import { SettingsForm } from '@/components/SettingsForm'
@@ -48,6 +49,7 @@ export default async function SettingsPage() {
             logo: t?.logo ?? '',
             onlineBookingEnabled: t?.settings?.onlineBookingEnabled !== false,
             onlineRequestsEnabled: t?.settings?.onlineRequestsEnabled === true,
+            bookingWindowDays: bookingWindowDays(t?.settings?.bookingWindowDays),
           }}
           bookingUrl={t?.slug ? `${appBaseUrl()}/agendar/${t.slug}` : null}
           profile={{

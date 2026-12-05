@@ -136,6 +136,7 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
   const [service, setService] = useState(0)
   const firstOpen = doctor.days.find((d) => d.open)?.date ?? ''
   const [date, setDate] = useState(firstOpen)
+  const [viewMonth, setViewMonth] = useState((firstOpen || doctor.days[0]?.date || '').slice(0, 7))
   const [slots, setSlots] = useState<string[] | null>(null)
   const [time, setTime] = useState('')
   const [name, setName] = useState('')
@@ -172,7 +173,9 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
     setError('')
     setDoctorId(id)
     setService(0)
-    setDate(d.days.find((x) => x.open)?.date ?? '')
+    const first = d.days.find((x) => x.open)?.date ?? ''
+    setDate(first)
+    setViewMonth((first || d.days[0]?.date || '').slice(0, 7))
   }
 
   const confirm = () => {
@@ -199,7 +202,20 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
     })
   }
 
-  const month = day ? `${MONTHS[Number(day.date.slice(5, 7)) - 1].replace(/^./, (c) => c.toUpperCase())} ${day.date.slice(0, 4)}` : ''
+  // Month calendar: every month the booking window touches, Monday-first grid.
+  const months = [...new Set(doctor.days.map((d) => d.date.slice(0, 7)))]
+  const monthIdx = Math.max(0, months.indexOf(viewMonth))
+  const shownMonth = months[monthIdx] ?? ''
+  const month = shownMonth ? `${MONTHS[Number(shownMonth.slice(5, 7)) - 1].replace(/^./, (c) => c.toUpperCase())} ${shownMonth.slice(0, 4)}` : ''
+  const byDate = new Map(doctor.days.map((d) => [d.date, d]))
+  const cells: (string | null)[] = []
+  if (shownMonth) {
+    const [y, m] = shownMonth.split('-').map(Number)
+    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7 // Monday = 0
+    const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    for (let i = 0; i < lead; i++) cells.push(null)
+    for (let n = 1; n <= count; n++) cells.push(`${shownMonth}-${String(n).padStart(2, '0')}`)
+  }
   const priced = doctor.services.filter((s) => s.price != null)
   const doctorLine = [doctor.name, doctor.specialty, doctor.licenseNumber ? `Exequátur ${doctor.licenseNumber}` : null].filter(Boolean).join(' · ')
 
@@ -268,30 +284,60 @@ export function PublicBooking({ slug, clinic, doctors }: { slug: string; clinic:
 
             <div className="mt-4 flex items-center justify-between">
               <span className={LABEL}>Día</span>
-              <span className={HINT}>{month}</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Mes anterior"
+                  disabled={monthIdx === 0}
+                  onClick={() => setViewMonth(months[monthIdx - 1])}
+                  className="grid size-8 place-items-center rounded-md text-lg text-muted-foreground hover:bg-secondary disabled:opacity-30"
+                >
+                  ‹
+                </button>
+                <span className="min-w-[120px] text-center text-sm font-medium" aria-live="polite">
+                  {month}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Mes siguiente"
+                  disabled={monthIdx >= months.length - 1}
+                  onClick={() => setViewMonth(months[monthIdx + 1])}
+                  className="grid size-8 place-items-center rounded-md text-lg text-muted-foreground hover:bg-secondary disabled:opacity-30"
+                >
+                  ›
+                </button>
+              </div>
             </div>
-            <div className="-mx-1 mt-1.5 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
-              {doctor.days.map((d) => {
-                const active = d.date === date
+            <div className="mt-1.5 grid grid-cols-7 gap-1 text-center">
+              {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((w) => (
+                <span key={w} className="py-1 text-[11px] font-medium text-muted-foreground">
+                  {w}
+                </span>
+              ))}
+              {cells.map((iso, i) => {
+                if (!iso) return <span key={`e${i}`} />
+                const d = byDate.get(iso)
+                const open = Boolean(d?.open)
+                const active = iso === date
                 return (
                   <button
-                    key={d.date}
+                    key={iso}
                     type="button"
-                    disabled={!d.open}
+                    disabled={!open}
                     aria-pressed={active}
-                    aria-label={dayLabel(d)}
+                    aria-label={d ? dayLabel(d) : iso}
                     onClick={() => {
                       setError('')
-                      setDate(d.date)
+                      setDate(iso)
                     }}
-                    className={`${chip(active)} w-[52px] flex-none py-2 text-center ${d.open ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'}`}
+                    className={`${chip(active)} h-10 text-[15px] font-semibold tabular-nums ${open ? 'cursor-pointer' : 'cursor-not-allowed border-transparent font-normal opacity-35'}`}
                   >
-                    <span className="block text-xs opacity-80">{d.dow}</span>
-                    <span className="block text-lg font-semibold tabular-nums">{d.num}</span>
+                    {Number(iso.slice(8, 10))}
                   </button>
                 )
               })}
             </div>
+            {day && <p className="mt-1.5 text-xs text-muted-foreground">{dayLabel(day)}</p>}
 
             <div className="mt-4 flex items-center justify-between">
               <span className={LABEL}>Hora</span>

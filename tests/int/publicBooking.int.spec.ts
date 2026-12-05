@@ -13,7 +13,7 @@ import {
 
 // Public online booking (/agendar/<slug>). Clinic A's doctor works Mon–Fri
 // 08:00–12:00 (Santo Domingo, UTC-4) with 20-minute appointments. "Now" is pinned
-// to Monday 2030-01-07 08:00 local so lead time and the 30-day window are stable.
+// to Monday 2030-01-07 08:00 local so lead time and the booking window are stable.
 const NOW = new Date('2030-01-07T12:00:00Z')
 const MON = '2030-01-07'
 const TUE = '2030-01-08'
@@ -74,12 +74,27 @@ describe('public online booking', () => {
     expect(await getPublicClinic(payload, 'clinica-a')).toBeNull()
   })
 
-  it('offers only working days within the next 30 days', () => {
+  it('offers only working days within the booking window (90 days by default)', () => {
+    expect(clinic.windowDays).toBe(90)
     const dates = bookableDates(clinic, clinic.doctors[0], NOW)
     expect(dates[0]).toBe(MON)
     expect(dates).toContain(TUE)
     expect(dates).not.toContain(SAT)
+    expect(dates).toContain('2030-03-07') // day 59 — beyond the old 30-day limit
+    expect(dates.every((d) => d <= '2030-04-07')).toBe(true)
+  })
+
+  it("honours the clinic's own booking window, server-side too", async () => {
+    await payload.update({ collection: 'tenants', id: f.a.tenant.id, overrideAccess: true, data: { settings: { bookingWindowDays: 30 } } as never })
+    const c = (await getPublicClinic(payload, 'clinica-a'))!
+    expect(c.windowDays).toBe(30)
+    const dates = bookableDates(c, c.doctors[0], NOW)
     expect(dates.every((d) => d <= '2030-02-06')).toBe(true)
+    expect(await freeSlots(payload, c, c.doctors[0].id, '2030-03-07', NOW)).toEqual([])
+    await payload.update({ collection: 'tenants', id: f.a.tenant.id, overrideAccess: true, data: { settings: { bookingWindowDays: 365 } } as never })
+    const y = (await getPublicClinic(payload, 'clinica-a'))!
+    expect(bookableDates(y, y.doctors[0], NOW)).toContain('2030-12-17')
+    expect((await freeSlots(payload, y, y.doctors[0].id, '2030-12-17', NOW)).length).toBeGreaterThan(0)
   })
 
   it('lists slots inside the schedule, after the 2-hour notice', async () => {

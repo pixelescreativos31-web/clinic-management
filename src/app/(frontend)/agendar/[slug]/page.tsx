@@ -7,7 +7,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { getPayloadClient } from '@/lib/auth'
-import { bookableDates, dateInTz, getPublicClinic, BOOKING_WINDOW_DAYS, type PublicDoctor } from '@/lib/publicBooking'
+import { bookableDates, dateInTz, getPublicClinic, type PublicDoctor } from '@/lib/publicBooking'
 import { startOfDayInTz } from '@/lib/reports'
 import { weekdayInTz } from '@/lib/availability'
 import { WEEKDAYS } from '@/lib/constants'
@@ -51,7 +51,7 @@ export default async function BookingPage({ params }: Props) {
   const doctors: BookingDoctor[] = clinic.doctors.map((d) => {
     const open = new Set(bookableDates(clinic, d, now))
     const days: BookingDay[] = []
-    for (let i = 0; i <= BOOKING_WINDOW_DAYS; i++) {
+    for (let i = 0; i <= clinic.windowDays; i++) {
       const noon = new Date(startOfDayInTz(clinic.tz, i, now).getTime() + 12 * 3600_000)
       const date = dateInTz(noon, clinic.tz)
       days.push({ date, dow: SHORT[weekdayInTz(noon, clinic.tz)] ?? '', num: Number(date.slice(8, 10)), open: open.has(date) })

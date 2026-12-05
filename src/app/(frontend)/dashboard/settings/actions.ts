@@ -1,5 +1,6 @@
 'use server'
 
+import { bookingWindowDays } from '@/lib/publicBooking'
 import { revalidatePath } from 'next/cache'
 import { asProfile } from '@/lib/profiles'
 import { asOrgType, asSpecialty } from '@/lib/specialties'
@@ -23,6 +24,7 @@ export type ClinicSettingsInput = {
   logo?: string | null
   onlineBookingEnabled?: boolean
   onlineRequestsEnabled?: boolean
+  bookingWindowDays?: number
   appointmentDurationMins: number
   openTime: string
   closeTime: string
@@ -84,6 +86,7 @@ export async function updateClinicSettings(
           programName: input.programName?.trim().slice(0, 60) || null,
           onlineBookingEnabled: input.onlineBookingEnabled !== false,
           onlineRequestsEnabled: input.onlineRequestsEnabled === true,
+          bookingWindowDays: bookingWindowDays(input.bookingWindowDays),
         },
       } as never,
     })

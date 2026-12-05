@@ -281,6 +281,15 @@ export const Tenants: CollectionConfig = {
           admin: { description: 'Los pacientes agendan desde el enlace público, dentro del horario de cada médico.' },
         },
         {
+          name: 'bookingWindowDays',
+          type: 'number',
+          defaultValue: 90,
+          min: 7,
+          max: 365,
+          label: 'Días de anticipación para reservar',
+          admin: { description: 'Hasta cuántos días adelante pueden agendar los pacientes en línea.' },
+        },
+        {
           name: 'onlineRequestsEnabled',
           type: 'checkbox',
           defaultValue: false,

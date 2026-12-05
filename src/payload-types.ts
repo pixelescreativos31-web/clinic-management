@@ -222,6 +222,10 @@ export interface Tenant {
      */
     onlineBookingEnabled?: boolean | null;
     /**
+     * Hasta cuántos días adelante pueden agendar los pacientes en línea.
+     */
+    bookingWindowDays?: number | null;
+    /**
      * Permite pedir una cita fuera de los horarios publicados; el consultorio la revisa.
      */
     onlineRequestsEnabled?: boolean | null;
@@ -1069,6 +1073,7 @@ export interface TenantsSelect<T extends boolean = true> {
         consultTemplate?: T;
         programName?: T;
         onlineBookingEnabled?: T;
+        bookingWindowDays?: T;
         onlineRequestsEnabled?: T;
         security?:
           | T

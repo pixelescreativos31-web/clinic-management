@@ -1,5 +1,8 @@
 'use client'
 
+import { BOOKING_WINDOW_OPTIONS } from '@/lib/publicBooking'
+
+const WINDOW_LABELS: Record<number, string> = { 30: '1 mes', 60: '2 meses', 90: '3 meses', 180: '6 meses', 365: '1 año' }
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { btnPrimary, btnGhost, inputClass, textareaClass, Field, Spinner } from './primitives'
@@ -66,6 +69,7 @@ export type SettingsInitial = {
   logo: string
   onlineBookingEnabled: boolean
   onlineRequestsEnabled: boolean
+  bookingWindowDays: number
 }
 
 export type ProfileInitial = {
@@ -174,6 +178,7 @@ export function SettingsForm({
   const [booking, setBooking] = useState({
     enabled: initial.onlineBookingEnabled,
     requests: initial.onlineRequestsEnabled,
+    windowDays: initial.bookingWindowDays,
   })
   const setB = (patch: Partial<typeof booking>) => {
     setSaved(false)
@@ -220,6 +225,7 @@ export function SettingsForm({
         logo: form.logo || null,
         onlineBookingEnabled: booking.enabled,
         onlineRequestsEnabled: booking.requests,
+        bookingWindowDays: booking.windowDays,
         appointmentDurationMins: Number(form.appointmentDurationMins) || 20,
         openTime: form.openTime,
         closeTime: form.closeTime,
@@ -509,7 +515,7 @@ export function SettingsForm({
         <Section
           id="reservas"
           title="Reservas en línea"
-          description="Comparta su enlace en Instagram, WhatsApp o Google. Los pacientes agendan solos dentro del horario de cada médico, hasta 30 días antes."
+          description="Comparta su enlace en Instagram, WhatsApp o Google. Los pacientes agendan solos dentro del horario de cada médico."
         >
           <div className="flex flex-col gap-4">
             <Switch
@@ -525,6 +531,21 @@ export function SettingsForm({
               label="Recibir solicitudes adicionales o de emergencia"
               hint="Si no encuentran horario, pueden pedir una cita; usted decide si la agenda."
             />
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium">Pueden reservar con hasta</span>
+              <select
+                className="h-10 w-full max-w-[240px] rounded-md border border-border bg-card px-3 text-sm disabled:opacity-50"
+                value={booking.windowDays}
+                disabled={!booking.enabled}
+                onChange={(e) => setB({ windowDays: Number(e.target.value) })}
+              >
+                {[...new Set([...BOOKING_WINDOW_OPTIONS, booking.windowDays])].sort((a, b) => a - b).map((d) => (
+                  <option key={d} value={d}>
+                    {WINDOW_LABELS[d] ?? `${d} días`} de anticipación
+                  </option>
+                ))}
+              </select>
+            </label>
             {booking.enabled && bookingUrl && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
