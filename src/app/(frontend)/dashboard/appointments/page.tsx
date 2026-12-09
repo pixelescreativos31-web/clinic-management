@@ -132,16 +132,15 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
     }
   })
 
-  // Day strip: three days back, ten ahead.
+  // Day strip around the viewed day (three back, ten ahead); ‹ › move a week and
+  // «Ir a fecha» jumps anywhere, so any future day can be opened and booked.
   const days: AgendaDay[] = Array.from({ length: 14 }, (_, i) => {
-    const ds = addDays(todayStr, i - 3)
+    const ds = addDays(dateStr, i - 3)
     const dt = new Date(`${ds}T12:00:00Z`)
-    return { date: ds, dow: DOW[dt.getUTCDay()], num: dt.getUTCDate(), href: `/dashboard/appointments?date=${ds}`, active: ds === dateStr }
+    return { date: ds, dow: DOW[dt.getUTCDay()], num: dt.getUTCDate(), href: `/dashboard/appointments?date=${ds}`, active: ds === dateStr, today: ds === todayStr }
   })
-  if (!days.some((x) => x.active)) {
-    const dt = new Date(`${dateStr}T12:00:00Z`)
-    days.push({ date: dateStr, dow: DOW[dt.getUTCDay()], num: dt.getUTCDate(), href: `/dashboard/appointments?date=${dateStr}`, active: true })
-  }
+  const prevHref = `/dashboard/appointments?date=${addDays(dateStr, -7)}`
+  const nextHref = `/dashboard/appointments?date=${addDays(dateStr, 7)}`
 
   const requests: OnlineRequestRow[] = (requestsRes.docs as BookingRequest[]).map((r) => {
     const p = r.patient as Patient
@@ -183,6 +182,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
         ) : (
           <AgendaBoard
             days={days}
+            prevHref={prevHref}
+            nextHref={nextHref}
             date={dateStr}
             today={todayStr}
             dateLabel={prettyDate}

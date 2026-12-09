@@ -19,6 +19,7 @@ import { createInvoiceFromVisit } from '@/app/(frontend)/dashboard/invoices/acti
 import { apptStatusStyle } from '@/lib/apptStatus'
 import type { AppointmentStatus } from '@/lib/constants'
 import { QuickBookSheet, type QuickMode } from './QuickBookSheet'
+import { DatePicker } from './DatePicker'
 import { Toast, useToast } from './Toast'
 
 export type AgendaAppt = {
@@ -41,7 +42,7 @@ export type AgendaAppt = {
   invoiceId: string | null
 }
 export type AgendaDoctor = { id: string; name: string; fromMin: number | null; toMin: number | null }
-export type AgendaDay = { date: string; dow: string; num: number; href: string; active: boolean }
+export type AgendaDay = { date: string; dow: string; num: number; href: string; active: boolean; today?: boolean }
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 /** Clock in the clinic's format, compact ("2:30" / "14:30"). */
@@ -193,8 +194,13 @@ function ApptCard({
   )
 }
 
+const NAV =
+  'grid h-[38px] w-[38px] place-items-center rounded-[10px] border border-[#e7e5e4] bg-white text-lg text-[#1c1917] hover:border-[#d6d3d1] hover:text-[#1c1917]'
+
 export function AgendaBoard({
   days,
+  prevHref,
+  nextHref,
   date,
   today,
   dateLabel,
@@ -209,6 +215,9 @@ export function AgendaBoard({
   initialToast,
 }: {
   days: AgendaDay[]
+  /** Same view one week earlier / later. */
+  prevHref: string
+  nextHref: string
   date: string
   /** Today (YYYY-MM-DD, clinic tz) — walk-ins always arrive today. */
   today: string
@@ -258,6 +267,25 @@ export function AgendaBoard({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <Link href={prevHref} aria-label="Semana anterior" className={NAV}>
+            ‹
+          </Link>
+          <Link href={nextHref} aria-label="Semana siguiente" className={NAV}>
+            ›
+          </Link>
+          {!isToday && (
+            <Link href={`/dashboard/appointments?date=${today}`} className={`${NAV} w-auto px-3 text-sm font-medium`}>
+              Hoy
+            </Link>
+          )}
+          <DatePicker
+            value={date}
+            onChange={(v) => v && v !== date && router.push(`/dashboard/appointments?date=${v}`)}
+            className="h-[38px] w-auto min-w-[150px]"
+          />
+        </div>
         <div className="-mx-1 flex min-w-0 max-w-full gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
           {days.map((d) => (
             <Link
@@ -268,10 +296,11 @@ export function AgendaBoard({
                 d.active ? 'border-[#1c1917] bg-[#1c1917] text-white hover:text-white' : 'border-[#e7e5e4] bg-white text-[#1c1917] hover:border-[#d6d3d1] hover:text-[#1c1917]'
               }`}
             >
-              <span className="text-xs">{d.dow}</span>
+              <span className="text-xs">{d.today ? 'Hoy' : d.dow}</span>
               <span className="tabular text-[17px] font-semibold">{d.num}</span>
             </Link>
           ))}
+        </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex gap-0.5 rounded-[10px] bg-[#f0eeec] p-[3px]" role="group" aria-label="Vista">
